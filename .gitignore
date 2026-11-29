@@ -1,0 +1,10 @@
+# Editor and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local tooling
+.claude/
+.code-review-graph/
+.impeccable/

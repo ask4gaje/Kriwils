@@ -1,0 +1,26 @@
+* text=auto eol=lf
+
+# JavaScript, TypeScript, Expo
+*.js     text
+*.jsx    text diff=javascript
+*.ts     text
+*.tsx    text
+*.json   text
+*.md     text diff=markdown
+
+# Integration layer (Go)
+*.go     text diff=golang
+*.sum    text linguist-generated
+
+# Generated
+package-lock.json   linguist-generated
+schema.d.ts         linguist-generated
+
+# Binary assets
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.ico    binary
+*.ttf    binary
+*.otf    binary
