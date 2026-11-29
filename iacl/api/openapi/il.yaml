@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: kriWHEELS Integration Layer
+  version: 1.0.0
+  description: |
+    Satu-satunya alamat yang dipanggil aplikasi Kriwils. Rute auth dan kuis diteruskan apa adanya
+    ke core Education. Rute material-sources mengorkestrasi data dari Health dan Tourism, mengembalikan
+    envelope `data` dan `meta`; bagian yang gagal ditandai di `meta.unavailable` tanpa menggagalkan
+    seluruh operasi.
+servers:
+  - url: /api/v1
+components:
+  schemas:
+    Meta:
+      type: object
+      properties:
+        partial: { type: boolean }
+        unavailable: { type: array, items: { type: string } }
+        request_id: { type: string }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /health:
+    get:
+      summary: Cek kesehatan core Education (diteruskan apa adanya)
+      operationId: getHealth
+      security: [{}]
+      responses:
+        '200': { description: Layanan siap }
+        '503': { description: 'Layanan tidak tersedia', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/register:
+    post:
+      summary: Daftar akun (diteruskan apa adanya ke core)
+      operationId: registerAccount
+      security: [{}]
+      responses:
+        '201': { description: Akun dibuat }
+        '409': { description: 'Email sudah terdaftar', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/login:
+    post:
+      summary: Masuk (diteruskan apa adanya ke core)
+      operationId: login
+      security: [{}]
+      responses:
+        '200': { description: Berhasil masuk }
+        '401': { description: 'Kredensial salah', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/refresh:
+    post:
+      summary: Perbarui access token (diteruskan apa adanya ke core)
+      operationId: refreshSession
+      security: [{}]
+      responses:
+        '200': { description: Token baru diterbitkan }
+        '401': { description: 'Refresh token tidak valid', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/logout:
+    post:
+      summary: Keluar (diteruskan apa adanya ke core)
+      operationId: logout
+      security: [{}]
+      responses:
+        '204': { description: 'Berhasil, idempoten' }
+  /me:
+    get:
+      summary: Ambil profil pengguna (diteruskan apa adanya ke core)
+      operationId: getMe
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: Profil pengguna }
+        '401': { description: 'Diperlukan token pengguna', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      summary: Hapus akun (diteruskan apa adanya ke core)
+      operationId: deleteMe
+      security: [{ bearer: [] }]
+      responses:
+        '204': { description: 'Akun dihapus' }
+  /quizzes:
+    post:
+      summary: Buat kuis (diteruskan apa adanya ke core)
+      operationId: createQuiz
+      security: [{ bearer: [] }]
+      responses:
+        '202': { description: Kuis dibuat dan sedang diproses }
+        '403': { description: 'Tidak diizinkan', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    get:
+      summary: Daftar kuis (diteruskan apa adanya ke core)
+      operationId: listQuizzesByRef
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: Daftar kuis }
+  /quizzes/from-pdf:
+    post:
+      summary: Buat kuis dari PDF (ditangani IL, core hanya menerima teks)
+      operationId: createQuizFromPdf
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, title, question_count, difficulty]
+              properties:
+                file: { type: string, format: binary, description: 'PDF, paling besar 5 MiB' }
+                title: { type: string }
+                question_count: { type: integer }
+                difficulty: { type: string, enum: [easy, medium, hard] }
+                visibility: { type: string, enum: [private, unlisted, public] }
+      responses:
+        '202': { description: 'Respons core ditambah field truncated' }
+        '401': { description: 'Belum masuk' }
+        '413': { description: 'Berkas terlalu besar' }
+        '422': { description: 'pdf_unreadable' }
+        '503': { description: 'Konverter atau core tidak tersedia' }
+  /quizzes/{id}:
+    get:
+      summary: Ambil detail kuis (diteruskan apa adanya ke core)
+      operationId: getQuiz
+      security: [{}]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Detail kuis }
+        '404': { description: 'Kuis tidak ditemukan', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    patch:
+      summary: Ubah kuis (diteruskan apa adanya ke core)
+      operationId: patchQuiz
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Kuis diperbarui }
+    delete:
+      summary: Hapus kuis (diteruskan apa adanya ke core)
+      operationId: deleteQuiz
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: 'Kuis dihapus' }
+  /quizzes/{id}/questions:
+    get:
+      summary: Ambil soal beserta kunci jawaban (diteruskan apa adanya ke core)
+      operationId: ownerQuestions
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Soal milik pemilik kuis }
+  /quizzes/{id}/stats:
+    get:
+      summary: Ambil statistik kuis (diteruskan apa adanya ke core)
+      operationId: ownerStats
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Statistik kuis }
+  /me/quizzes:
+    get:
+      summary: Daftar kuis milik pengguna (diteruskan apa adanya ke core)
+      operationId: myQuizzes
+      security: [{ bearer: [] }]
+      responses:
+        '200': { description: Kuis milik pengguna }
+  /join/{code}:
+    get:
+      summary: Pratinjau kuis lewat kode gabung (diteruskan apa adanya ke core)
+      operationId: joinByCode
+      security: [{}]
+      parameters: [{ name: code, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Pratinjau kuis publik }
+        '429': { description: 'Terlalu banyak permintaan', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /attempts:
+    post:
+      summary: Mulai attempt kuis (diteruskan apa adanya ke core)
+      operationId: startAttempt
+      security: [{}]
+      responses:
+        '201': { description: Attempt dimulai }
+  /attempts/{id}/submit:
+    post:
+      summary: Kirim jawaban attempt (diteruskan apa adanya ke core)
+      operationId: submitAttempt
+      security: [{}]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Hasil penilaian }
+        '409': { description: 'Attempt kedaluwarsa atau sudah dikirim', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /material-sources/health-topics:
+    get:
+      summary: Daftar topik kesehatan untuk bahan kuis
+      operationId: listHealthTopics
+      security: [{}]
+      responses:
+        '200':
+          description: Daftar topik, bisa parsial bila layanan Health tidak tersedia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object }
+                  meta: { $ref: '#/components/schemas/Meta' }
+  /material-sources/health-topics/{id}:
+    get:
+      summary: Ambil satu topik kesehatan sebagai materi kuis
+      operationId: getHealthTopicMaterial
+      security: [{}]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Materi kuis dari topik kesehatan }
+        '404': { description: 'Topik tidak ditemukan', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: 'Katalog kesehatan belum tersedia', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /material-sources/destination-stories:
+    get:
+      summary: Cari destinasi wisata untuk bahan kuis
+      operationId: searchDestinationStories
+      security: [{}]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '200':
+          description: Daftar destinasi, bisa parsial bila layanan Tourism tidak tersedia
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '400': { description: 'Parameter q tidak valid', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /material-sources/destination-stories/{id}:
+    get:
+      summary: Ambil cerita sebuah destinasi sebagai materi kuis
+      operationId: getDestinationMaterial
+      security: [{}]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Materi kuis dari cerita destinasi }
+        '404': { description: 'Destinasi belum memiliki cerita', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '503': { description: 'Cerita destinasi belum tersedia', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
