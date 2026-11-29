@@ -1,0 +1,10 @@
+{
+  "items": [
+    {"id": "dst_borobudur", "name": "Candi Borobudur", "region": "Jawa Tengah",
+     "stories": [{"title": "Cerita pembangunan candi", "body": "Candi Borobudur dibangun pada masa Dinasti Syailendra sebagai tempat ziarah dan pusat ajaran Buddha Mahayana. Bangunannya tersusun dari batu andesit dengan relief yang menggambarkan kehidupan manusia, ajaran sebab akibat, dan perjalanan menuju pencerahan. Para peziarah mengelilingi candi dari tingkat bawah ke atas sebagai simbol perjalanan batin. Relief-relief itu juga menjadi sumber penting bagi peneliti untuk memahami kehidupan masyarakat Jawa pada abad kesembilan. Hingga kini candi tersebut menjadi salah satu warisan budaya dunia yang paling dikunjungi."}]},
+    {"id": "dst_kampung_naga", "name": "Kampung Naga", "region": "Jawa Barat",
+     "stories": [{"title": "Kehidupan di kampung adat", "body": "Kampung Naga adalah permukiman adat yang menjaga tradisi leluhur dengan ketat. Warganya membangun rumah dari kayu dan bambu tanpa menggunakan paku, dan mereka mengatur kehidupan sehari-hari dengan aturan adat yang diwariskan turun-temurun. Sawah dan hutan di sekitar kampung dikelola bersama. Pengunjung diminta mengikuti tata krama setempat, termasuk tidak mengambil gambar di area tertentu. Kampung ini menunjukkan bagaimana tradisi dan kehidupan modern dapat berjalan berdampingan."}]},
+    {"id": "dst_tanah_lot", "name": "Pura Tanah Lot", "region": "Bali",
+     "stories": [{"title": "Pura di atas batu karang", "body": "Pura Tanah Lot berdiri di atas batu karang yang dikelilingi laut. Menurut kepercayaan setempat, pura ini didirikan oleh seorang pendeta yang datang ke pesisir selatan Bali untuk menyebarkan ajaran keseimbangan alam. Saat air surut, pengunjung dapat mencapai area pura dengan berjalan kaki. Setiap sore, banyak orang datang untuk menyaksikan matahari terbenam di balik pura. Upacara keagamaan di pura ini dilakukan mengikuti kalender adat Bali."}]}
+  ]
+}

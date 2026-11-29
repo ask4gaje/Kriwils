@@ -1,0 +1,20 @@
+{
+  "items": [
+    {"id": "tidur-sehat", "title": "Tidur sehat", "summary": "Kebiasaan sederhana agar tidur lebih nyenyak.", "category": "tidur", "est_read_min": 3,
+     "body_md": "# Tidur sehat\n\nOrang dewasa umumnya butuh sekitar **7 sampai 9 jam** tidur.\n\nTidur dan bangun pada jam yang konsisten. Kurangi layar dan kafein beberapa jam sebelum tidur.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "mengelola-stres", "title": "Mengelola stres", "summary": "Cara cepat meredakan tekanan harian.", "category": "stres", "est_read_min": 3,
+     "body_md": "# Mengelola stres\n\nKenali tanda stres seperti tegang dan sulit fokus. Coba napas 4-4-6 selama dua menit.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "hidrasi", "title": "Hidrasi", "summary": "Cukup minum menjaga energi dan fokus.", "category": "nutrisi", "est_read_min": 2,
+     "body_md": "# Hidrasi\n\nTubuh butuh cairan sepanjang hari, lebih banyak saat panas atau berolahraga.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "p3k-dasar", "title": "P3K dasar", "summary": "Langkah awal menangani luka ringan.", "category": "keselamatan", "est_read_min": 4,
+     "body_md": "# P3K dasar\n\nPastikan lokasi aman dahulu. Untuk luka kecil, bilas dengan air bersih lalu tutup dengan kasa.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "aktivitas-fisik", "title": "Aktivitas fisik", "summary": "Bergerak teratur menaikkan mood dan energi.", "category": "aktivitas", "est_read_min": 3,
+     "body_md": "# Aktivitas fisik\n\nUsahakan sekitar 150 menit aktivitas sedang per minggu, misalnya jalan cepat.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "nutrisi-seimbang", "title": "Nutrisi seimbang", "summary": "Pola makan yang menjaga tenaga seharian.", "category": "nutrisi", "est_read_min": 3,
+     "body_md": "# Nutrisi seimbang\n\nKombinasikan karbohidrat, protein, sayur, dan buah. Jangan melewatkan sarapan.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "keselamatan-luar-ruang", "title": "Keselamatan aktivitas luar ruang", "summary": "Persiapan aman untuk kegiatan di alam.", "category": "keselamatan", "est_read_min": 4,
+     "body_md": "# Keselamatan luar ruang\n\nCek cuaca dan jalur sebelum berangkat. Beri tahu orang lain rencana perjalananmu.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"},
+    {"id": "kesiapan-perjalanan", "title": "Kesiapan perjalanan", "summary": "Hal yang perlu disiapkan sebelum bepergian.", "category": "perjalanan", "est_read_min": 3,
+     "body_md": "# Kesiapan perjalanan\n\nIstirahat cukup sebelum berangkat. Bawa obat pribadi dan nomor kontak darurat.\n\n*Informasi ini bersifat umum dan bukan pengganti nasihat tenaga kesehatan.*"}
+  ]
+}
