@@ -1,0 +1,43 @@
+name: kriwils-il
+services:
+  il:
+    build:
+      context: ../..
+    image: kriwils-il:${TAG:-amd64}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${HOST_PORT:-6070}:8080"
+    networks: [default, konversi]
+    mem_limit: 160m
+    cpus: 1.0
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Tanpa ports dan tanpa jalan keluar: hanya IL yang bisa memanggil, dokumen tidak bisa terkirim ke mana pun.
+  converter:
+    networks: [konversi]
+    build:
+      context: ../../converter
+    image: kriwils-converter:${TAG:-amd64}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  konversi:
+    internal: true
