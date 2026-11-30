@@ -1,3 +1,5 @@
+<a id="readme-top"></a>
+
 <div align="center">
 
 <img src="app/assets/icon.png" alt="Logo Kriwils" width="120">
@@ -16,13 +18,13 @@ Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Web dan 
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 [![Conventional Commits](https://img.shields.io/badge/Conventional_Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/en/v1.0.0/)
 
-[Tentang](#tentang) · [Arsitektur](#arsitektur) · [Memulai](#memulai) · [Konfigurasi](#konfigurasi) · [Pengujian](#pengujian) · [Rilis dan Deploy](#rilis-dan-deploy)
+[📖 Tentang](#-tentang) · [🧭 Arsitektur](#-arsitektur) · [🚀 Memulai](#-memulai) · [🔧 Konfigurasi](#-konfigurasi) · [🧪 Pengujian](#-pengujian) · [🚢 Rilis dan Deploy](#-rilis-dan-deploy)
 
 </div>
 
 ---
 
-## Tentang
+## 📖 Tentang
 
 Kriwils dipakai pengajar untuk membuat dan mengelola kuis, dan dipakai peserta untuk bergabung lewat kode tanpa akun.
 
@@ -33,7 +35,9 @@ Kriwils dipakai pengajar untuk membuat dan mengelola kuis, dan dipakai peserta u
 | Kuisku | daftar kuis, detail, statistik, dan hapus |
 | Profil | akun, keluar, dan hapus akun |
 
-## Arsitektur
+---
+
+## 🧭 Arsitektur
 
 ```mermaid
 flowchart LR
@@ -57,44 +61,99 @@ Garis penuh adalah jalur milik konteks sendiri, garis putus-putus adalah integra
 
 IL repositori ini menangani sumber materi dari konteks lain dan konversi PDF lewat kontainer `converter` yang tidak punya akses keluar.
 
-### Struktur Repositori
+### 🌳 Struktur Repositori
 
 ```
 .
-app/      aplikasi Expo (React Native, TypeScript, Expo Router)
-iacl/     integration layer (Go)
+├── .github/
+│   └── workflows/        CI GitHub Actions
+├── app/
+│   ├── app/              layar dan navigasi (Expo Router)
+│   ├── src/
+│   │   ├── api/          klien API bertipe
+│   │   ├── components/   komponen antarmuka
+│   │   ├── lib/          utilitas kuis dan galat
+│   │   ├── session/      sesi dan percobaan
+│   │   └── theme/        tema
+│   ├── assets/           ikon dan splash
+│   └── __tests__/        uji komponen
+└── iacl/
+    ├── api/
+    │   └── openapi/      kontrak API IL
+    ├── cmd/
+    │   └── il/           entry point
+    ├── internal/
+    │   ├── config/       konfigurasi
+    │   ├── httpx/        utilitas HTTP
+    │   ├── material/     materi kuis dari konteks lain
+    │   ├── pdfquiz/      kuis dari PDF
+    │   ├── server/       rute dan penerus
+    │   └── source/       adapter sumber data
+    ├── converter/        konverter PDF ke teks (Python)
+    └── deploy/
+        └── vps/          compose dan contoh env
 ```
 
-## Memulai
+---
+
+## 🚀 Memulai
 
 Prasyarat: [Node.js](https://nodejs.org/) 22, [Go](https://go.dev/dl/) 1.27, dan Expo Go atau *browser*.
 
-```powershell
-git clone https://github.com/ZulfaNurhuda/Kriwils.git
-```
+### 1. Ambil kode
 
-```powershell
+```bash
+git clone https://github.com/ZulfaNurhuda/Kriwils.git
 cd Kriwils
 ```
 
-Integration layer (dari folder `iacl/`):
+### 2. Jalankan *integration layer*
 
-```powershell
-$env:CORE_BASE_URL = "<url>"
-$env:UPSTREAM_HEALTH_BASE_URL = "<url>"
-$env:UPSTREAM_TOURISM_BASE_URL = "<url>"
-$env:HTTP_ADDR = ":6070"
+Terminal pertama, dari *root* repositori. IL mendengarkan di port `6070`.
+
+<details open>
+<summary><b>🐧 Linux / 🍎 macOS</b> (bash, zsh)</summary>
+
+```bash
+export CORE_BASE_URL="http://localhost:8080"
+export UPSTREAM_HEALTH_BASE_URL="<url selaREST>/api/v1"
+export UPSTREAM_TOURISM_BASE_URL="<url exPORTyaks>/api/v1"
+export HTTP_ADDR=":6070"
+cd iacl
 go run ./cmd/il serve
 ```
 
-Aplikasi (dari folder `app/`):
+</details>
+
+<details>
+<summary><b>🪟 Windows</b> (PowerShell 7)</summary>
 
 ```powershell
+$env:CORE_BASE_URL = "http://localhost:8080"
+$env:UPSTREAM_HEALTH_BASE_URL = "<url selaREST>/api/v1"
+$env:UPSTREAM_TOURISM_BASE_URL = "<url exPORTyaks>/api/v1"
+$env:HTTP_ADDR = ":6070"
+cd iacl
+go run ./cmd/il serve
+```
+
+</details>
+
+### 3. Jalankan aplikasi
+
+Terminal kedua, dari *root* repositori. Perintahnya sama di semua sistem operasi.
+
+```bash
+cd app
 npm ci
 npx expo start
 ```
 
-## Konfigurasi
+Tekan `w` untuk membuka di *browser*, `a` untuk emulator Android, atau `i` untuk simulator iOS (khusus macOS).
+
+---
+
+## 🔧 Konfigurasi
 
 | Variabel | Keterangan |
 |---|---|
@@ -107,42 +166,72 @@ npx expo start
 
 Daftar lengkap variabel IL ada di [`iacl/deploy/vps/.env.example`](iacl/deploy/vps/.env.example). Kontrak API IL ada di [`iacl/api/openapi/il.yaml`](iacl/api/openapi/il.yaml). Setelah kontrak berubah, tipe klien dapat dibuat ulang dengan `npm run gen:api`.
 
-## Pengujian
+---
+
+## 🧪 Pengujian
 
 Aplikasi (dari `app/`):
 
-```powershell
+```bash
 npm test
 ```
 
-```powershell
+```bash
 npm run typecheck
 ```
 
 IL (dari `iacl/`):
 
-```powershell
+```bash
 go test ./...
 ```
 
-## Rilis dan Deploy
+---
+
+## 🚢 Rilis dan Deploy
 
 Build rilis Android memakai profil di [`app/eas.json`](app/eas.json):
 
-```powershell
+```bash
 npx eas-cli@latest build -p android --profile release
 ```
 
-IL di-deploy ke VPS (`linux/arm64`). Salin `iacl/deploy/vps/.env.example` menjadi `.env` di folder yang sama, isi nilainya, lalu jalankan dari *root* repositori:
+IL di-deploy ke VPS (`linux/arm64`). Salin contoh env, isi nilainya, lalu jalankan dari *root* repositori:
 
-```powershell
+<details open>
+<summary><b>🐧 Linux / 🍎 macOS</b> (bash, zsh)</summary>
+
+```bash
+cp iacl/deploy/vps/.env.example iacl/deploy/vps/.env
 docker compose -f iacl/deploy/vps/compose.yaml up -d --build
 ```
 
-## Repositori Terkait
+</details>
+
+<details>
+<summary><b>🪟 Windows</b> (PowerShell 7)</summary>
+
+```powershell
+Copy-Item iacl/deploy/vps/.env.example iacl/deploy/vps/.env
+docker compose -f iacl/deploy/vps/compose.yaml up -d --build
+```
+
+</details>
+
+---
+
+## 🔗 Repositori Terkait
 
 | Konteks | Aplikasi + IL | Layanan inti |
 |---|---|---|
 | Health & Wellbeing | [Selaras](https://github.com/ZulfaNurhuda/Selaras) | [selaREST](https://github.com/ZulfaNurhuda/selaREST) |
 | Education | **Kriwils** (repo ini) | [kriWHEELS](https://github.com/ZulfaNurhuda/kriWHEELS) |
 | Tourism | [ExploreYuk](https://github.com/ZulfaNurhuda/ExploreYuk) | [exPORTyaks](https://github.com/ZulfaNurhuda/exPORTyaks) |
+
+---
+
+<div align="center">
+
+[⬆ Kembali ke atas](#readme-top)
+
+</div>
