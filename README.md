@@ -1,5 +1,3 @@
-<a id="readme-top"></a>
-
 <div align="center">
 
 <img src="app/assets/icon.png" alt="Logo Kriwils" width="120">
@@ -227,11 +225,3 @@ docker compose -f iacl/deploy/vps/compose.yaml up -d --build
 | Health & Wellbeing | [Selaras](https://github.com/ZulfaNurhuda/Selaras) | [selaREST](https://github.com/ZulfaNurhuda/selaREST) |
 | Education | **Kriwils** (repo ini) | [kriWHEELS](https://github.com/ZulfaNurhuda/kriWHEELS) |
 | Tourism | [ExploreYuk](https://github.com/ZulfaNurhuda/ExploreYuk) | [exPORTyaks](https://github.com/ZulfaNurhuda/exPORTyaks) |
-
----
-
-<div align="center">
-
-[⬆ Kembali ke atas](#readme-top)
-
-</div>
