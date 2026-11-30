@@ -57,7 +57,7 @@ func readFixture(name string, v any) error {
 // HealthTopics mengembalikan seluruh topik kesehatan dari fixture.
 func (m *Mock) HealthTopics(context.Context) ([]source.HealthTopic, error) { return m.topics, nil }
 
-// source.HealthTopic mengembalikan satu topik kesehatan dari fixture.
+// HealthTopic mengembalikan satu topik kesehatan dari fixture.
 func (m *Mock) HealthTopic(_ context.Context, id string) (source.HealthTopic, error) {
 	for _, t := range m.topics {
 		if t.ID == id {
