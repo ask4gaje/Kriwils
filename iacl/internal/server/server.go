@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/ask4gaje/kriwils-il/api/openapi"
 	"github.com/ask4gaje/kriwils-il/internal/httpx"
 	"github.com/ask4gaje/kriwils-il/internal/material"
 )
@@ -36,6 +37,7 @@ func Routes(coreBase string, m *material.Service, fromPDF http.Handler, coreTime
 	}
 
 	mux := http.NewServeMux()
+	openapi.Mount(mux)
 	for _, p := range []string{
 		"POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/refresh", "POST /api/v1/auth/logout",
 		"GET /api/v1/me", "DELETE /api/v1/me",
