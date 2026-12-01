@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { useSession } from '@/session/session';
@@ -82,7 +84,7 @@ it.each([
   await view.findByText(message);
 });
 
-it('menampilkan keadaan mengunggah dan berhasil', async () => {
+it('menampilkan keadaan mengunggah', async () => {
   (useMutation as jest.Mock).mockReturnValue({
     isPending: true,
     reset: jest.fn(),
@@ -90,14 +92,29 @@ it('menampilkan keadaan mengunggah dan berhasil', async () => {
   });
   const busy = await openPdf();
   await busy.findByText('Mengunggah dan membaca PDF');
+});
 
-  (useMutation as jest.Mock).mockReturnValue({
+it('membuka halaman kuis setelah unggah berhasil, seperti sumber lain', async () => {
+  (useMutation as jest.Mock).mockImplementation(({ onSuccess }) => ({
     isPending: false,
     reset: jest.fn(),
-    mutate: jest.fn(),
-    data: { id: 'q1', truncated: true },
+    mutate: () => onSuccess?.({ id: 'q1', truncated: true }),
+  }));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+    buttons?.[0]?.onPress?.();
   });
-  const done = await openPdf();
-  await done.findByText(/Hanya bagian awal materi/);
-  await done.findByText('Lihat kuis');
+  pick.mockResolvedValueOnce(file(1000));
+  const view = await openPdf();
+  await choose(view);
+  await act(async () => {
+    fireEvent.changeText(view.getByLabelText('Judul'), 'Tata Surya');
+  });
+  await act(async () => {
+    fireEvent.press(view.getByRole('button', { name: 'Buat kuis' }));
+  });
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/quiz/[id]',
+    params: { id: 'q1', truncated: '1' },
+  });
+  alert.mockRestore();
 });

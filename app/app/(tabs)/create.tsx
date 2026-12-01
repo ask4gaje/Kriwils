@@ -81,6 +81,14 @@ export default function CreateScreen() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [materialRef, setMaterialRef] = useState<string | null>(null);
 
+  // Semua sumber materi berakhir sama: pemberitahuan, lalu halaman kuis.
+  const openCreated = (params: { id: string; truncated?: string }) => {
+    void refreshMyQuizzes();
+    notify(strings.create.created, undefined, () =>
+      router.push({ pathname: '/quiz/[id]', params }),
+    );
+  };
+
   const [pdf, setPdf] = useState<PickedPdf | null>(null);
   const [pdfMessage, setPdfMessage] = useState<string | null>(null);
   const upload = useMutation({
@@ -91,7 +99,11 @@ export default function CreateScreen() {
         asBlob(file),
         file.name,
       ),
-    onSuccess: refreshMyQuizzes,
+    onSuccess: ({ id, truncated }) => {
+      setPdf(null);
+      setTitle('');
+      openCreated(truncated ? { id, truncated: '1' } : { id });
+    },
     onError: (err) => setPdfMessage(pdfError(err)),
   });
 
@@ -108,10 +120,7 @@ export default function CreateScreen() {
       return api.createQuiz(token!, body);
     },
     onSuccess: (created) => {
-      void refreshMyQuizzes();
-      notify(strings.create.created, undefined, () =>
-        router.push({ pathname: '/quiz/[id]', params: { id: created.id } }),
-      );
+      openCreated({ id: created.id });
       setTitle('');
       setTopic('');
       setText('');
@@ -135,17 +144,6 @@ export default function CreateScreen() {
   }
 
   const submit = () => {
-    if (source === 'pdf' && upload.data) {
-      const { id, truncated } = upload.data;
-      upload.reset();
-      setPdf(null);
-      setTitle('');
-      router.push({
-        pathname: '/quiz/[id]',
-        params: truncated ? { id, truncated: '1' } : { id },
-      });
-      return;
-    }
     const next: { title?: string; body?: string } = {};
     if (title.trim().length < 1 || title.trim().length > 120)
       next.title = strings.create.titleInvalid;
@@ -210,13 +208,6 @@ export default function CreateScreen() {
                 setPdf(null);
                 setPdfMessage(strings.create.pdfTooBig);
               }}
-            />
-          ) : null}
-          {source === 'pdf' && upload.data ? (
-            <Banner
-              text={
-                upload.data.truncated ? strings.create.pdfDoneTruncated : strings.create.pdfDone
-              }
             />
           ) : null}
 
@@ -321,13 +312,7 @@ export default function CreateScreen() {
           </View>
 
           <Button
-            title={
-              source === 'pdf' && upload.data
-                ? strings.create.pdfSee
-                : create.isPending
-                  ? strings.play.submitting
-                  : strings.create.submit
-            }
+            title={create.isPending ? strings.play.submitting : strings.create.submit}
             onPress={submit}
             disabled={create.isPending || (source === 'pdf' && (!pdf || upload.isPending))}
           />

@@ -27,6 +27,7 @@ type Palette = {
   onSunSoft: string;
   success: string;
   successSoft: string;
+  onSuccessSoft: string;
   danger: string;
   dangerSoft: string;
   onDangerSoft: string;
@@ -60,6 +61,7 @@ export const palette: { light: Palette; dark: Palette } = {
     onSunSoft: '#4A3500',
     success: '#00805C',
     successSoft: '#D2F5E8',
+    onSuccessSoft: '#06382A',
     danger: '#B3261E',
     dangerSoft: '#F9DEDC',
     onDangerSoft: '#410E0B',
@@ -90,6 +92,7 @@ export const palette: { light: Palette; dark: Palette } = {
     onSunSoft: '#FFEBB0',
     success: '#4EDDA4',
     successSoft: '#0F4A36',
+    onSuccessSoft: '#D2F5E8',
     danger: '#FF9A8F',
     dangerSoft: '#5A1A16',
     onDangerSoft: '#F9DEDC',

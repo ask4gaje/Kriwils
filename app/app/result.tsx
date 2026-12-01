@@ -87,6 +87,7 @@ export default function ResultScreen() {
             const q = questions?.find((x) => x.id === r.question_id);
             const chosen = q?.options[r.chosen_index] ?? String(r.chosen_index + 1);
             const right = q?.options[r.correct_index] ?? String(r.correct_index + 1);
+            const ink = correct ? t.onSuccessSoft : t.onDangerSoft;
             return (
               <View
                 key={r.question_id}
@@ -100,18 +101,19 @@ export default function ResultScreen() {
                     size={20}
                     color={correct ? t.success : t.danger}
                   />
-                  <Text style={[styles.reviewTitle, { color: t.label }]} numberOfLines={2}>
+                  <Text style={[styles.reviewTitle, { color: ink }]} numberOfLines={2}>
                     {q?.text ?? `Soal ${index + 1}`}
                   </Text>
                 </View>
-                <Text style={[styles.reviewLine, { color: t.label }]}>
+                <Text style={[styles.reviewLine, { color: ink }]}>
                   {`${strings.result.yourAnswer}: ${chosen}`}
                 </Text>
                 {correct ? null : (
-                  <Text style={[styles.reviewLine, { color: t.label }]}>
+                  <Text style={[styles.reviewLine, { color: ink }]}>
                     {`${strings.result.correctAnswer}: ${right}`}
                   </Text>
                 )}
+                <Text style={[styles.reviewLine, { color: ink }]}>{r.explanation}</Text>
               </View>
             );
           })}
