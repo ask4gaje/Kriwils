@@ -1,4 +1,4 @@
-import { request, type Envelope } from './client';
+import { api, bearer, call, type Envelope } from './client';
 
 export interface Tokens {
   access_token: string;
@@ -106,98 +106,106 @@ export interface Stats {
 
 // Auth
 export const login = (email: string, password: string) =>
-  request<Tokens>('/api/v1/auth/login', { method: 'POST', body: { email, password } });
+  call<Tokens>((signal) => api.POST('/auth/login', { body: { email, password }, signal }));
 
 export const register = (email: string, password: string, display_name: string) =>
-  request<Tokens>('/api/v1/auth/register', {
-    method: 'POST',
-    body: { email, password, display_name },
-  });
+  call<Tokens>((signal) =>
+    api.POST('/auth/register', { body: { email, password, display_name }, signal }),
+  );
 
 export const logout = (refresh_token: string) =>
-  request<void>('/api/v1/auth/logout', { method: 'POST', body: { refresh_token } });
+  call<void>((signal) => api.POST('/auth/logout', { body: { refresh_token }, signal }));
 
 export const refreshTokens = (refresh_token: string) =>
-  request<Omit<Tokens, 'user'>>('/api/v1/auth/refresh', {
-    method: 'POST',
-    body: { refresh_token },
-  });
+  call<Omit<Tokens, 'user'>>((signal) =>
+    api.POST('/auth/refresh', { body: { refresh_token }, signal }),
+  );
 
-export const getProfile = (token: string) => request<Profile>('/api/v1/me', { token });
+export const getProfile = (token: string) =>
+  call<Profile>((signal) => api.GET('/me', { headers: bearer(token), signal }));
 
 export const deleteAccount = (token: string) =>
-  request<void>('/api/v1/me', { method: 'DELETE', token });
+  call<void>((signal) => api.DELETE('/me', { headers: bearer(token), signal }));
 
 // Quizzes (teacher)
 export const createQuiz = (token: string, body: Record<string, unknown>) =>
-  request<{ id: string; status: QuizStatus; join_code: string; version: number }>(
-    '/api/v1/quizzes',
-    { method: 'POST', body, token },
+  call<{ id: string; status: QuizStatus; join_code: string; version: number }>((signal) =>
+    api.POST('/quizzes', { body, headers: bearer(token), signal }),
   );
 
 export const getQuiz = (token: string | null, id: string) =>
-  request<QuizView>(`/api/v1/quizzes/${encodeURIComponent(id)}`, { token });
+  call<QuizView>((signal) =>
+    api.GET('/quizzes/{id}', { params: { path: { id } }, headers: bearer(token), signal }),
+  );
 
 export const patchQuiz = (
   token: string,
   id: string,
-  body: {
-    title?: string;
-    visibility?: Visibility;
-    show_answers?: boolean;
-    max_attempts?: number;
-  },
+  body: { title?: string; visibility?: Visibility; show_answers?: boolean; max_attempts?: number },
 ) =>
-  request<QuizView>(`/api/v1/quizzes/${encodeURIComponent(id)}`, { method: 'PATCH', body, token });
+  call<QuizView>((signal) =>
+    api.PATCH('/quizzes/{id}', { params: { path: { id } }, body, headers: bearer(token), signal }),
+  );
 
 export const deleteQuiz = (token: string, id: string) =>
-  request<void>(`/api/v1/quizzes/${encodeURIComponent(id)}`, { method: 'DELETE', token });
+  call<void>((signal) =>
+    api.DELETE('/quizzes/{id}', { params: { path: { id } }, headers: bearer(token), signal }),
+  );
 
 export const myQuizzes = (token: string) =>
-  request<{ items: MyQuizItem[]; total: number }>('/api/v1/me/quizzes', {
-    token,
-    query: { page_size: 50 },
-  });
+  call<{ items: MyQuizItem[]; total: number }>((signal) =>
+    api.GET('/me/quizzes', {
+      params: { query: { page_size: 50 } },
+      headers: bearer(token),
+      signal,
+    }),
+  );
 
 export const quizStats = (token: string, id: string) =>
-  request<Stats>(`/api/v1/quizzes/${encodeURIComponent(id)}/stats`, { token });
+  call<Stats>((signal) =>
+    api.GET('/quizzes/{id}/stats', { params: { path: { id } }, headers: bearer(token), signal }),
+  );
 
 // Participants
 export const joinInfo = (code: string) =>
-  request<JoinInfo>(`/api/v1/join/${encodeURIComponent(code)}`);
+  call<JoinInfo>((signal) => api.GET('/join/{code}', { params: { path: { code } }, signal }));
 
 export const startAnonAttempt = (join_code: string, participant_name: string) =>
-  request<AttemptStart>('/api/v1/attempts', {
-    method: 'POST',
-    body: { join_code, participant_name },
-  });
+  call<AttemptStart>((signal) =>
+    api.POST('/attempts', { body: { join_code, participant_name }, signal }),
+  );
 
 export const submitAttempt = (
   attemptId: string,
   answers: { question_id: string; option_index: number }[],
 ) =>
-  request<SubmitResult>(`/api/v1/attempts/${encodeURIComponent(attemptId)}/submit`, {
-    method: 'POST',
-    body: { answers },
-  });
+  call<SubmitResult>((signal) =>
+    api.POST('/attempts/{id}/submit', {
+      params: { path: { id: attemptId } },
+      body: { answers },
+      signal,
+    }),
+  );
 
 // Neighbour material sources (through the integration layer)
 export const healthTopicList = () =>
-  request<Envelope<{ items: MaterialItem[] }>>('/api/v1/material-sources/health-topics');
+  call<Envelope<{ items: MaterialItem[] }>>((signal) =>
+    api.GET('/material-sources/health-topics', { signal }),
+  );
 
 export const healthTopicMaterial = (id: string) =>
-  request<Envelope<{ material: Material }>>(
-    `/api/v1/material-sources/health-topics/${encodeURIComponent(id)}`,
+  call<Envelope<{ material: Material }>>((signal) =>
+    api.GET('/material-sources/health-topics/{id}', { params: { path: { id } }, signal }),
   );
 
 export const destinationSearch = (q: string) =>
-  request<Envelope<{ items: MaterialItem[] }>>('/api/v1/material-sources/destination-stories', {
-    query: { q },
-  });
+  call<Envelope<{ items: MaterialItem[] }>>((signal) =>
+    api.GET('/material-sources/destination-stories', { params: { query: { q } }, signal }),
+  );
 
 export const destinationMaterial = (id: string) =>
-  request<Envelope<{ material: Material }>>(
-    `/api/v1/material-sources/destination-stories/${encodeURIComponent(id)}`,
+  call<Envelope<{ material: Material }>>((signal) =>
+    api.GET('/material-sources/destination-stories/{id}', { params: { path: { id } }, signal }),
   );
 
 // PDF diurai di IL. Unggahan butuh waktu jauh lebih lama dari bawaan 10 detik.
@@ -210,10 +218,15 @@ export function createQuizFromPdf(
   const form = new FormData();
   form.append('file', file, name);
   for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
-  return request<{ id: string; truncated?: boolean }>('/api/v1/quizzes/from-pdf', {
-    method: 'POST',
-    token,
-    body: form,
-    timeoutMs: 60_000,
-  });
+  return call<{ id: string; truncated?: boolean }>(
+    (signal) =>
+      api.POST('/quizzes/from-pdf', {
+        // FormData diteruskan apa adanya, jadi tipe objek dari kontrak tidak berlaku.
+        body: form as never,
+        bodySerializer: (b) => b,
+        headers: bearer(token),
+        signal,
+      }),
+    60_000,
+  );
 }

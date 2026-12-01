@@ -1,4 +1,8 @@
-// Single HTTP client for the integration layer. Every request goes through request().
+import createClient from 'openapi-fetch';
+
+import type { paths } from './schema';
+
+// Single HTTP client for the integration layer. Every request goes through call().
 export const API_BASE: string = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:6070';
 
 export type ApiErrorKind = 'network' | 'timeout' | 'server' | 'client' | 'unauthorized';
@@ -31,39 +35,25 @@ export function kindFromStatus(status: number): ApiErrorKind {
   return 'client';
 }
 
-interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-  body?: unknown;
-  token?: string | null;
-  query?: Record<string, string | number | undefined>;
-  timeoutMs?: number;
-}
+export const api = createClient<paths>({ baseUrl: `${API_BASE}/api/v1`, fetch: (r) => fetch(r) });
 
-export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const url = new URL(`${API_BASE}${path}`);
-  for (const [k, v] of Object.entries(opts.query ?? {})) {
-    if (v !== undefined) url.searchParams.set(k, String(v));
-  }
+export const bearer = (token?: string | null): Record<string, string> =>
+  token ? { Authorization: `Bearer ${token}` } : {};
+
+type Result = { data?: unknown; error?: unknown; response: Response };
+
+// call adalah satu-satunya tempat galat jaringan, batas waktu, dan status HTTP
+// dinormalisasi menjadi ApiError. Sengaja tanpa middleware: di HP respons fetch bukan
+// instanceof Response global, sehingga openapi-fetch menolaknya bila dikembalikan.
+export async function call<T>(
+  run: (signal: AbortSignal) => Promise<Result>,
+  timeoutMs = 10_000,
+): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 10_000);
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  // FormData menentukan sendiri Content-Type beserta boundary-nya.
-  const form = typeof FormData !== 'undefined' && opts.body instanceof FormData;
-  if (opts.body !== undefined && !form) headers['Content-Type'] = 'application/json';
-  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
-
-  let res: Response;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let result: Result;
   try {
-    res = await fetch(url.toString(), {
-      method: opts.method ?? 'GET',
-      headers,
-      body: form
-        ? (opts.body as FormData)
-        : opts.body !== undefined
-          ? JSON.stringify(opts.body)
-          : undefined,
-      signal: controller.signal,
-    });
+    result = await run(controller.signal);
   } catch (err) {
     const aborted = err instanceof Error && err.name === 'AbortError';
     throw new ApiError(
@@ -76,12 +66,10 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     clearTimeout(timer);
   }
 
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  const json = text ? safeParse(text) : undefined;
-  if (!res.ok) {
+  const { data, error, response } = result;
+  if (!response.ok) {
     const err = (
-      json as
+      error as
         | {
             error?: {
               code?: string;
@@ -92,22 +80,14 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
         | undefined
     )?.error;
     throw new ApiError(
-      res.status,
+      response.status,
       err?.code ?? 'internal',
       err?.message ?? 'Terjadi kesalahan',
-      kindFromStatus(res.status),
+      kindFromStatus(response.status),
       err?.details ?? [],
     );
   }
-  return json as T;
-}
-
-function safeParse(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+  return data as T;
 }
 
 // Orchestrated responses wrap data in { data, meta }.

@@ -125,6 +125,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quizzes/from-pdf': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Buat kuis dari PDF (ditangani IL, core hanya menerima teks) */
+    post: operations['createQuizFromPdf'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quizzes/{id}': {
     parameters: {
       query?: never;
@@ -372,7 +389,15 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          email: string;
+          password: string;
+          display_name: string;
+        };
+      };
+    };
     responses: {
       /** @description Akun dibuat */
       201: {
@@ -399,7 +424,14 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          email: string;
+          password: string;
+        };
+      };
+    };
     responses: {
       /** @description Berhasil masuk */
       200: {
@@ -426,7 +458,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          refresh_token: string;
+        };
+      };
+    };
     responses: {
       /** @description Token baru diterbitkan */
       200: {
@@ -453,7 +491,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          refresh_token: string;
+        };
+      };
+    };
     responses: {
       /** @description Berhasil, idempoten */
       204: {
@@ -534,7 +578,13 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown;
+        };
+      };
+    };
     responses: {
       /** @description Kuis dibuat dan sedang diproses */
       202: {
@@ -551,6 +601,68 @@ export interface operations {
         content: {
           'application/json': components['schemas']['Error'];
         };
+      };
+    };
+  };
+  createQuizFromPdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /**
+           * Format: binary
+           * @description PDF, paling besar 5 MiB
+           */
+          file: string;
+          title: string;
+          question_count: number;
+          /** @enum {string} */
+          difficulty: 'easy' | 'medium' | 'hard';
+          /** @enum {string} */
+          visibility?: 'private' | 'unlisted' | 'public';
+        };
+      };
+    };
+    responses: {
+      /** @description Respons core ditambah field truncated */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Belum masuk */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Berkas terlalu besar */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description pdf_unreadable */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Konverter atau core tidak tersedia */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -612,7 +724,17 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          title?: string;
+          /** @enum {string} */
+          visibility?: 'private' | 'unlisted' | 'public';
+          show_answers?: boolean;
+          max_attempts?: number;
+        };
+      };
+    };
     responses: {
       /** @description Kuis diperbarui */
       200: {
@@ -665,7 +787,9 @@ export interface operations {
   };
   myQuizzes: {
     parameters: {
-      query?: never;
+      query?: {
+        page_size?: number;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -717,7 +841,14 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          join_code: string;
+          participant_name: string;
+        };
+      };
+    };
     responses: {
       /** @description Attempt dimulai */
       201: {
@@ -737,7 +868,16 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': {
+          answers: {
+            question_id: string;
+            option_index: number;
+          }[];
+        };
+      };
+    };
     responses: {
       /** @description Hasil penilaian */
       200: {
