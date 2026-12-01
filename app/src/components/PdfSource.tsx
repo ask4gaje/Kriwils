@@ -35,7 +35,8 @@ export function PdfSource({
   const choose = async () => {
     const res = await DocumentPicker.getDocumentAsync({
       type: 'application/pdf',
-      copyToCacheDirectory: true,
+      // Salinan di cache ditolak expo-file-system di HP (tanpa izin READ), URI asli bisa dibaca.
+      copyToCacheDirectory: false,
     });
     const asset = res.canceled ? null : res.assets[0];
     if (!asset) return;
