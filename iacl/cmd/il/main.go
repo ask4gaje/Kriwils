@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/ask4gaje/kriwils-il/internal/config"
+	"github.com/ask4gaje/kriwils-il/internal/httpx"
 	"github.com/ask4gaje/kriwils-il/internal/material"
 	"github.com/ask4gaje/kriwils-il/internal/pdfquiz"
 	"github.com/ask4gaje/kriwils-il/internal/server"
@@ -81,6 +82,16 @@ func run(cfg config.Config) error {
 	if err != nil {
 		return err
 	}
+	trusted, err := httpx.ParseCIDRs(cfg.TrustedProxies)
+	if err != nil {
+		return fmt.Errorf("TRUSTED_PROXY_CIDRS tidak valid: %w", err)
+	}
+	// Batas laju per IP di sini melindungi IL sendiri. Batas bersamaan paling luar
+	// supaya beban berlebih ditolak sebelum kerja apa pun; healthcheck selalu lolos.
+	const health = "/api/v1/health"
+	handler = httpx.LimitInFlight(cfg.MaxInFlight, health)(
+		httpx.RateLimitIP(httpx.NewLimiter(cfg.RatePublicPerMin), trusted, health)(handler))
+
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           handler,

@@ -20,6 +20,10 @@ type Config struct {
 	MaterialMaxChars int
 	ConverterURL     string // konverter PDF di jaringan internal
 
+	RatePublicPerMin int    // permintaan per IP per menit
+	MaxInFlight      int    // permintaan bersamaan sebelum 503
+	TrustedProxies   string // CIDR proksi yang boleh menentukan IP klien lewat CF-Connecting-IP
+
 	// Nilai kosong (0) memakai bawaan di tempat pemakaiannya.
 	UpstreamTimeout time.Duration
 	CoreTimeout     time.Duration
@@ -40,9 +44,21 @@ func Load() (Config, error) {
 		TourismAPIKey:    os.Getenv("UPSTREAM_TOURISM_API_KEY"),
 		MaterialMaxChars: 50000,
 		ConverterURL:     get("CONVERTER_URL", "http://converter:8090"),
+		RatePublicPerMin: 240,
+		MaxInFlight:      64,
+		TrustedProxies:   get("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
 	}
 	if v, err := strconv.Atoi(get("MATERIAL_MAX_CHARS", "50000")); err == nil && v > 0 {
 		c.MaterialMaxChars = v
+	}
+	for key, dst := range map[string]*int{"RATE_PUBLIC_PER_MIN": &c.RatePublicPerMin, "MAX_IN_FLIGHT": &c.MaxInFlight} {
+		if v := os.Getenv(key); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n <= 0 {
+				return c, fmt.Errorf("%s harus bilangan bulat positif", key)
+			}
+			*dst = n
+		}
 	}
 	for key, dst := range map[string]*time.Duration{
 		"UPSTREAM_TIMEOUT": &c.UpstreamTimeout, "CORE_TIMEOUT": &c.CoreTimeout, "PDF_TIMEOUT": &c.PDFTimeout,
