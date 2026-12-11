@@ -86,11 +86,12 @@ func run(cfg config.Config) error {
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXY_CIDRS tidak valid: %w", err)
 	}
-	// Urutan dari luar ke dalam: Recover, CORS, RequestID, AccessLog, batas bersamaan, lalu
-	// batas laju. Batas bersamaan berada di luar batas laju supaya beban berlebih ditolak
+	// Urutan dari luar ke dalam: Recover, CORS, RequestID, AccessLog, batas bersamaan, kompresi,
+	// lalu batas laju. Batas bersamaan berada di luar batas laju supaya beban berlebih ditolak
 	// sebelum kerja apa pun; healthcheck selalu lolos keduanya.
 	const health = "/api/v1/health"
 	handler = httpx.RateLimit(httpx.NewLimiter(cfg.RateUserPerMin), httpx.NewLimiter(cfg.RatePublicPerMin), trusted, health)(handler)
+	handler = httpx.Compress(handler)
 	handler = httpx.LimitInFlight(cfg.MaxInFlight, health)(handler)
 	handler = httpx.AccessLog(handler)
 	handler = httpx.RequestID(handler)
