@@ -8,8 +8,8 @@ Platform kuis berbasis AI: buat kuis dari topik, PDF, atau materi wisata dan kes
 
 Tugas Besar II3160 Teknologi Sistem Terintegrasi × II3140 Pengembangan Web dan Aplikasi Mobile, konteks **Education**
 
-[![app](https://github.com/ZulfaNurhuda/Kriwils/actions/workflows/app.yml/badge.svg)](https://github.com/ZulfaNurhuda/Kriwils/actions/workflows/app.yml)
-[![iacl](https://github.com/ZulfaNurhuda/Kriwils/actions/workflows/iacl.yml/badge.svg)](https://github.com/ZulfaNurhuda/Kriwils/actions/workflows/iacl.yml)
+[![app](https://github.com/ask4gaje/Kriwils/actions/workflows/app.yml/badge.svg)](https://github.com/ask4gaje/Kriwils/actions/workflows/app.yml)
+[![iacl](https://github.com/ask4gaje/Kriwils/actions/workflows/iacl.yml/badge.svg)](https://github.com/ask4gaje/Kriwils/actions/workflows/iacl.yml)
 ![Expo](https://img.shields.io/badge/Expo-SDK_58-000020?style=flat-square&logo=expo&logoColor=white)
 ![React_Native](https://img.shields.io/badge/React_Native-0.88-20232A?style=flat-square&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -101,7 +101,7 @@ Prasyarat: [Node.js](https://nodejs.org/) 22, [Go](https://go.dev/dl/) 1.27, dan
 ### 1. Ambil kode
 
 ```bash
-git clone https://github.com/ZulfaNurhuda/Kriwils.git
+git clone https://github.com/ask4gaje/Kriwils.git
 cd Kriwils
 ```
 
@@ -222,6 +222,6 @@ docker compose -f iacl/deploy/vps/compose.yaml up -d --build
 
 | Konteks | Aplikasi + IL | Layanan inti |
 |---|---|---|
-| Health & Wellbeing | [Selaras](https://github.com/ZulfaNurhuda/Selaras) | [selaREST](https://github.com/ZulfaNurhuda/selaREST) |
-| Education | **Kriwils** (repo ini) | [kriWHEELS](https://github.com/ZulfaNurhuda/kriWHEELS) |
-| Tourism | [ExploreYuk](https://github.com/ZulfaNurhuda/ExploreYuk) | [exPORTyaks](https://github.com/ZulfaNurhuda/exPORTyaks) |
+| Health & Wellbeing | [Selaras](https://github.com/ProSiton/Selaras) | [selaREST](https://github.com/ZulfaNurhuda/selaREST) |
+| Education | **Kriwils** (repo ini) | [kriWHEELS](https://github.com/brenzekk/kriWHEELS) |
+| Tourism | [ExploreYuk](https://github.com/KimoonTheCreator/ExploreYuk) | [exPORTyaks](https://github.com/ag003ng/exPORTyaks) |
