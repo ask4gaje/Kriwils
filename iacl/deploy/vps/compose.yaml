@@ -4,6 +4,7 @@ services:
     build:
       context: ../..
     image: kriwils-il:${TAG:-amd64}
+    pull_policy: never
     restart: unless-stopped
     env_file: .env
     ports:
