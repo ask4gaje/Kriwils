@@ -1,8 +1,9 @@
 name: iacl
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - 'iacl/**'
+      - '.github/workflows/iacl.yml'
 jobs:
   check:
     runs-on: ubuntu-latest
