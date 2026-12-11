@@ -21,6 +21,7 @@ type Config struct {
 	ConverterURL     string // konverter PDF di jaringan internal
 
 	RatePublicPerMin int    // permintaan per IP per menit
+	RateUserPerMin   int    // permintaan per token pengguna per menit
 	MaxInFlight      int    // permintaan bersamaan sebelum 503
 	TrustedProxies   string // CIDR proksi yang boleh menentukan IP klien lewat CF-Connecting-IP
 
@@ -45,13 +46,14 @@ func Load() (Config, error) {
 		MaterialMaxChars: 50000,
 		ConverterURL:     get("CONVERTER_URL", "http://converter:8090"),
 		RatePublicPerMin: 240,
+		RateUserPerMin:   240,
 		MaxInFlight:      64,
 		TrustedProxies:   get("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
 	}
 	if v, err := strconv.Atoi(get("MATERIAL_MAX_CHARS", "50000")); err == nil && v > 0 {
 		c.MaterialMaxChars = v
 	}
-	for key, dst := range map[string]*int{"RATE_PUBLIC_PER_MIN": &c.RatePublicPerMin, "MAX_IN_FLIGHT": &c.MaxInFlight} {
+	for key, dst := range map[string]*int{"RATE_PUBLIC_PER_MIN": &c.RatePublicPerMin, "RATE_USER_PER_MIN": &c.RateUserPerMin, "MAX_IN_FLIGHT": &c.MaxInFlight} {
 		if v := os.Getenv(key); v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil || n <= 0 {

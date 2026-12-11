@@ -42,3 +42,31 @@ func TestRecoverMenjawab500(t *testing.T) {
 		t.Fatalf("status %d, harus 500", rec.Code)
 	}
 }
+
+func TestRateLimitMemisahkanTokenDariIP(t *testing.T) {
+	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	h := RateLimit(NewLimiter(240), NewLimiter(20), nil, "/api/v1/health")(ok)
+	serve := func(path, auth string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.RemoteAddr = "198.51.100.7:4000"
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	for i := 0; i < 5; i++ {
+		serve("/api/v1/me", "")
+	}
+	rec := serve("/api/v1/me", "")
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "5" {
+		t.Fatalf("anonim di atas jatah harus 429 dengan Retry-After 5, dapat %d", rec.Code)
+	}
+	if rec := serve("/api/v1/me", "Bearer pengguna"); rec.Code != http.StatusOK {
+		t.Fatalf("pengguna ber-token dari IP sama harus lolos, dapat %d", rec.Code)
+	}
+	if rec := serve("/api/v1/health", ""); rec.Code != http.StatusOK {
+		t.Fatalf("healthcheck harus lolos, dapat %d", rec.Code)
+	}
+}

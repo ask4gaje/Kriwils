@@ -1,6 +1,8 @@
 package httpx
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"net"
 	"net/http"
 	"strconv"
@@ -92,11 +94,21 @@ func ClientIP(r *http.Request, trusted []*net.IPNet) string {
 	return host
 }
 
-// RateLimitIP membatasi permintaan per alamat klien. Rute exempt (healthcheck) lolos.
-func RateLimitIP(l *Limiter, trusted []*net.IPNet, exempt string) func(http.Handler) http.Handler {
+// RateLimit membedakan pemanggil ber-token (dihitung dari hash Authorization, tanpa
+// memverifikasi isinya) dari pemanggil anonim (dihitung dari IP). Rute exempt (healthcheck) lolos.
+func RateLimit(byUser, byIP *Limiter, trusted []*net.IPNet, exempt string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != exempt && !l.Allow(ClientIP(r, trusted)) {
+			if r.URL.Path == exempt {
+				next.ServeHTTP(w, r)
+				return
+			}
+			key, lim := "ip:"+ClientIP(r, trusted), byIP
+			if auth := r.Header.Get("Authorization"); auth != "" {
+				sum := sha256.Sum256([]byte(auth))
+				key, lim = "user:"+hex.EncodeToString(sum[:8]), byUser
+			}
+			if !lim.Allow(key) {
 				w.Header().Set("Retry-After", strconv.Itoa(5))
 				WriteError(w, Errf(http.StatusTooManyRequests, "rate_limited", "Terlalu banyak permintaan"))
 				return
