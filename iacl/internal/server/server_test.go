@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ask4gaje/kriwils-il/internal/httpx"
 	"github.com/ask4gaje/kriwils-il/internal/material"
 	"github.com/ask4gaje/kriwils-il/internal/source/sourcetest"
 )
@@ -17,7 +18,7 @@ func newHandler(t *testing.T) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := Routes("http://127.0.0.1:1", material.New(mock, 12000), http.NotFoundHandler())
+	h, err := Routes("http://127.0.0.1:1", material.New(mock, 12000), http.NotFoundHandler(), httpx.CoreSigner{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +97,7 @@ func TestPassthroughForwardsExactPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := Routes(core.URL, material.New(mock, 12000), http.NotFoundHandler())
+	h, err := Routes(core.URL, material.New(mock, 12000), http.NotFoundHandler(), httpx.CoreSigner{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,5 +107,31 @@ func TestPassthroughForwardsExactPath(t *testing.T) {
 	}
 	if gotPath != "/api/v1/health" {
 		t.Fatalf("jalur yang diteruskan ke core salah: %q", gotPath)
+	}
+}
+
+// Kunci klien dari IL ditandatangani ke core. Kunci palsu dari klien harus diganti, bukan diteruskan.
+func TestPassthroughMenandatanganiKunciKlien(t *testing.T) {
+	var key, sig string
+	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key, sig = r.Header.Get("X-Client-Key"), r.Header.Get("X-Client-Key-Sig")
+	}))
+	defer core.Close()
+
+	mock, err := sourcetest.NewMock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := make([]byte, 32)
+	h, err := Routes(core.URL, material.New(mock, 12000), http.NotFoundHandler(), httpx.CoreSigner{Secret: secret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/health", nil)
+	req.RemoteAddr = "203.0.113.9:4000"
+	req.Header.Set("X-Client-Key", "palsu")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+	if key != "203.0.113.9" || sig != httpx.SignClientKey(secret, "203.0.113.9") {
+		t.Fatalf("kunci klien atau tanda tangan salah: %q %q", key, sig)
 	}
 }

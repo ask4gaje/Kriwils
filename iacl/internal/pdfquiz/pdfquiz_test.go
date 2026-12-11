@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/ask4gaje/kriwils-il/internal/httpx"
 )
 
 func TestFromPDF(t *testing.T) {
@@ -93,4 +95,30 @@ func upload(t *testing.T, auth, file string) *http.Request {
 		r.Header.Set("Authorization", auth)
 	}
 	return r
+}
+
+func TestFromPDFMenandatanganiKunciKlienKeCore(t *testing.T) {
+	var key, sig string
+	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key, sig = r.Header.Get("X-Client-Key"), r.Header.Get("X-Client-Key-Sig")
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = io.WriteString(w, `{"id":"qz_1"}`)
+	}))
+	defer core.Close()
+	conv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, strings.Repeat("é", 120))
+	}))
+	defer conv.Close()
+
+	secret := make([]byte, 32)
+	h := New(core.URL, conv.URL, 100)
+	h.SetCoreSigner(httpx.CoreSigner{Secret: secret})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, upload(t, "Bearer baik", "%PDF-1"))
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("status %d, badan %s", rec.Code, rec.Body)
+	}
+	if key != "192.0.2.1" || sig != httpx.SignClientKey(secret, "192.0.2.1") {
+		t.Fatalf("kunci klien atau tanda tangan ke core salah: %q %q", key, sig)
+	}
 }

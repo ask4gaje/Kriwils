@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
 	"strconv"
@@ -24,6 +25,7 @@ type Config struct {
 	RateUserPerMin   int    // permintaan per token pengguna per menit
 	MaxInFlight      int    // permintaan bersamaan sebelum 503
 	TrustedProxies   string // CIDR proksi yang boleh menentukan IP klien lewat CF-Connecting-IP
+	CoreHMACKey      []byte // rahasia penandatanganan kunci klien ke core, nil berarti fitur mati
 
 	// Nilai kosong (0) memakai bawaan di tempat pemakaiannya.
 	UpstreamTimeout time.Duration
@@ -73,6 +75,13 @@ func Load() (Config, error) {
 			}
 			*dst = d
 		}
+	}
+	if v := os.Getenv("IL_CORE_HMAC_KEY"); v != "" {
+		k, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(k) != 32 {
+			return c, fmt.Errorf("IL_CORE_HMAC_KEY harus base64 standar dari 32 byte")
+		}
+		c.CoreHMACKey = k
 	}
 	if c.CoreBaseURL == "" || c.HealthBaseURL == "" || c.TourismBaseURL == "" {
 		return c, fmt.Errorf("CORE_BASE_URL, UPSTREAM_HEALTH_BASE_URL, dan UPSTREAM_TOURISM_BASE_URL wajib diisi")

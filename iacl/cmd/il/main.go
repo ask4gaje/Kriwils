@@ -76,15 +76,17 @@ func run(cfg config.Config) error {
 	src.Client.Timeout = cmp.Or(cfg.UpstreamTimeout, src.Client.Timeout)
 	materials := material.New(src, cfg.MaterialMaxChars)
 	materials.SetTTL(cfg.CacheListTTL, cfg.CacheDetailTTL, cfg.CacheStaleTTL)
-	fromPDF := pdfquiz.New(cfg.CoreBaseURL, cfg.ConverterURL, cfg.MaterialMaxChars)
-	fromPDF.SetTimeout(cfg.PDFTimeout)
-	handler, err := server.Routes(cfg.CoreBaseURL, materials, fromPDF, cfg.CoreTimeout)
-	if err != nil {
-		return err
-	}
 	trusted, err := httpx.ParseCIDRs(cfg.TrustedProxies)
 	if err != nil {
 		return fmt.Errorf("TRUSTED_PROXY_CIDRS tidak valid: %w", err)
+	}
+	sig := httpx.CoreSigner{Secret: cfg.CoreHMACKey, Trusted: trusted}
+	fromPDF := pdfquiz.New(cfg.CoreBaseURL, cfg.ConverterURL, cfg.MaterialMaxChars)
+	fromPDF.SetTimeout(cfg.PDFTimeout)
+	fromPDF.SetCoreSigner(sig)
+	handler, err := server.Routes(cfg.CoreBaseURL, materials, fromPDF, sig, cfg.CoreTimeout)
+	if err != nil {
+		return err
 	}
 	// Urutan dari luar ke dalam: Recover, CORS, RequestID, AccessLog, batas bersamaan, kompresi,
 	// lalu batas laju. Batas bersamaan berada di luar batas laju supaya beban berlebih ditolak

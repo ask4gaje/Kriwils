@@ -30,6 +30,7 @@ type Handler struct {
 	maxChars  int
 	client    *http.Client
 	slots     chan struct{} // dua konversi bersamaan
+	sign      httpx.CoreSigner
 }
 
 // New membuat Handler.
@@ -46,6 +47,9 @@ func (h *Handler) SetTimeout(d time.Duration) {
 		h.client.Timeout = d
 	}
 }
+
+// SetCoreSigner menandatangani kunci klien pada panggilan ke core. Konverter tidak ditandatangani.
+func (h *Handler) SetCoreSigner(s httpx.CoreSigner) { h.sign = s }
 
 var (
 	errTooLarge   = httpx.Errf(http.StatusRequestEntityTooLarge, "payload_too_large", "PDF paling besar 5 MB")
@@ -65,7 +69,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Token diverifikasi lebih dulu supaya orang tanpa akun tidak bisa memakai konverter.
-	status, body, err := h.call(r.Context(), http.MethodGet, h.core+"/api/v1/me", auth, "", nil)
+	status, body, err := h.call(r.Context(), r, http.MethodGet, h.core+"/api/v1/me", auth, "", nil)
 	if err != nil {
 		httpx.WriteError(w, errDown)
 		return
@@ -128,7 +132,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	status, body, err = h.call(r.Context(), http.MethodPost, h.core+"/api/v1/quizzes", auth, "application/json", payload)
+	status, body, err = h.call(r.Context(), r, http.MethodPost, h.core+"/api/v1/quizzes", auth, "application/json", payload)
 	if err != nil {
 		httpx.WriteError(w, errDown)
 		return
@@ -149,7 +153,7 @@ func (h *Handler) convert(ctx context.Context, pdf []byte) (string, error) {
 	case <-ctx.Done():
 		return "", errDown
 	}
-	status, body, err := h.call(ctx, http.MethodPost, h.converter, "", "application/pdf", pdf)
+	status, body, err := h.call(ctx, nil, http.MethodPost, h.converter, "", "application/pdf", pdf)
 	switch {
 	case err != nil || status >= http.StatusInternalServerError:
 		return "", errDown
@@ -163,7 +167,8 @@ func (h *Handler) convert(ctx context.Context, pdf []byte) (string, error) {
 	return text, nil
 }
 
-func (h *Handler) call(ctx context.Context, method, url, auth, contentType string, body []byte) (int, []byte, error) {
+// call memanggil url. Bila in tidak nil, panggilan dianggap ke core dan kunci klien dari in ditandatangani.
+func (h *Handler) call(ctx context.Context, in *http.Request, method, url, auth, contentType string, body []byte) (int, []byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, err
@@ -173,6 +178,9 @@ func (h *Handler) call(ctx context.Context, method, url, auth, contentType strin
 	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
+	}
+	if in != nil {
+		h.sign.Sign(req, in)
 	}
 	resp, err := h.client.Do(req) //nolint:gosec // alamat berasal dari konfigurasi, bukan dari pengguna
 	if err != nil {

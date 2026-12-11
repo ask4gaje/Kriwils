@@ -15,7 +15,8 @@ import (
 )
 
 // Routes membangun handler HTTP. Pola mux adalah daftar izinnya: selain itu 404.
-func Routes(coreBase string, m *material.Service, fromPDF http.Handler, coreTimeout ...time.Duration) (http.Handler, error) {
+// sig menandatangani kunci klien pada setiap permintaan proksi ke core.
+func Routes(coreBase string, m *material.Service, fromPDF http.Handler, sig httpx.CoreSigner, coreTimeout ...time.Duration) (http.Handler, error) {
 	target, err := url.Parse(coreBase)
 	if err != nil {
 		return nil, err
@@ -24,6 +25,7 @@ func Routes(coreBase string, m *material.Service, fromPDF http.Handler, coreTime
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
 			pr.SetXForwarded()
+			sig.Sign(pr.Out, pr.In)
 		},
 		FlushInterval: -1,
 		Transport: &http.Transport{
