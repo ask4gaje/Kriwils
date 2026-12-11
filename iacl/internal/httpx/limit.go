@@ -94,21 +94,26 @@ func ClientIP(r *http.Request, trusted []*net.IPNet) string {
 	return host
 }
 
-// RateLimit membedakan pemanggil ber-token (dihitung dari hash Authorization, tanpa
-// memverifikasi isinya) dari pemanggil anonim (dihitung dari IP). Rute exempt (healthcheck) lolos.
-func RateLimit(byUser, byIP *Limiter, trusted []*net.IPNet, exempt string) func(http.Handler) http.Handler {
+// RateLimit membatasi permintaan. Tanpa Authorization, pemanggil anonim dibatasi per IP (byIP).
+// Dengan Authorization, token belum diverifikasi, jadi token acak bisa diganti tanpa biaya:
+// permintaan itu harus lolos langit-langit per IP (byIPCeiling) lebih dulu, lalu batas per token
+// (byUser, dihitung dari hash Authorization). Rute exempt (healthcheck) lolos.
+func RateLimit(byUser, byIP, byIPCeiling *Limiter, trusted []*net.IPNet, exempt string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == exempt {
 				next.ServeHTTP(w, r)
 				return
 			}
-			key, lim := "ip:"+ClientIP(r, trusted), byIP
+			ip := ClientIP(r, trusted)
+			var allowed bool
 			if auth := r.Header.Get("Authorization"); auth != "" {
 				sum := sha256.Sum256([]byte(auth))
-				key, lim = "user:"+hex.EncodeToString(sum[:8]), byUser
+				allowed = byIPCeiling.Allow("ipc:"+ip) && byUser.Allow("user:"+hex.EncodeToString(sum[:8]))
+			} else {
+				allowed = byIP.Allow("ip:" + ip)
 			}
-			if !lim.Allow(key) {
+			if !allowed {
 				w.Header().Set("Retry-After", strconv.Itoa(5))
 				WriteError(w, Errf(http.StatusTooManyRequests, "rate_limited", "Terlalu banyak permintaan"))
 				return

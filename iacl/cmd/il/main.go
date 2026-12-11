@@ -92,7 +92,8 @@ func run(cfg config.Config) error {
 	// lalu batas laju. Batas bersamaan berada di luar batas laju supaya beban berlebih ditolak
 	// sebelum kerja apa pun; healthcheck selalu lolos keduanya.
 	const health = "/api/v1/health"
-	handler = httpx.RateLimit(httpx.NewLimiter(cfg.RateUserPerMin), httpx.NewLimiter(cfg.RatePublicPerMin), trusted, health)(handler)
+	handler = httpx.RateLimit(httpx.NewLimiter(cfg.RateUserPerMin), httpx.NewLimiter(cfg.RatePublicPerMin),
+		httpx.NewLimiter(cfg.RateIPCeilingPerMin), trusted, health)(handler)
 	handler = httpx.Compress(handler)
 	handler = httpx.LimitInFlight(cfg.MaxInFlight, health)(handler)
 	handler = httpx.AccessLog(handler)

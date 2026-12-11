@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -45,7 +46,7 @@ func TestRecoverMenjawab500(t *testing.T) {
 
 func TestRateLimitMemisahkanTokenDariIP(t *testing.T) {
 	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
-	h := RateLimit(NewLimiter(240), NewLimiter(20), nil, "/api/v1/health")(ok)
+	h := RateLimit(NewLimiter(240), NewLimiter(20), NewLimiter(1200), nil, "/api/v1/health")(ok)
 	serve := func(path, auth string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.RemoteAddr = "198.51.100.7:4000"
@@ -68,5 +69,71 @@ func TestRateLimitMemisahkanTokenDariIP(t *testing.T) {
 	}
 	if rec := serve("/api/v1/health", ""); rec.Code != http.StatusOK {
 		t.Fatalf("healthcheck harus lolos, dapat %d", rec.Code)
+	}
+}
+
+func serveRateLimit(h http.Handler, ip, auth string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
+	req.RemoteAddr = ip + ":4000"
+	if auth != "" {
+		req.Header.Set("Authorization", auth)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestRateLimitTokenAcakTetapKenaLangitLangitIP(t *testing.T) {
+	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	h := RateLimit(NewLimiter(240), NewLimiter(240), NewLimiter(20), nil, "/api/v1/health")(ok)
+	for i := 0; i < 5; i++ {
+		if rec := serveRateLimit(h, "198.51.100.7", fmt.Sprintf("Bearer acak-%d", i)); rec.Code != http.StatusOK {
+			t.Fatalf("permintaan %d dalam langit-langit harus lolos, dapat %d", i, rec.Code)
+		}
+	}
+	rec := serveRateLimit(h, "198.51.100.7", "Bearer acak-baru")
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "5" {
+		t.Fatalf("token acak di atas langit-langit IP harus 429 dengan Retry-After 5, dapat %d", rec.Code)
+	}
+}
+
+func TestRateLimitPenggunaBerbedaSatuNATTidakSalingMemblokDiBawahCeiling(t *testing.T) {
+	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	h := RateLimit(NewLimiter(20), NewLimiter(240), NewLimiter(1200), nil, "/api/v1/health")(ok)
+	for i := 0; i < 5; i++ {
+		serveRateLimit(h, "198.51.100.7", "Bearer a")
+	}
+	if rec := serveRateLimit(h, "198.51.100.7", "Bearer a"); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("pengguna A di atas jatahnya harus 429, dapat %d", rec.Code)
+	}
+	if rec := serveRateLimit(h, "198.51.100.7", "Bearer b"); rec.Code != http.StatusOK {
+		t.Fatalf("pengguna B dari NAT yang sama harus tetap lolos, dapat %d", rec.Code)
+	}
+}
+
+func TestRateLimitHealthSelaluLolos(t *testing.T) {
+	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	h := RateLimit(NewLimiter(20), NewLimiter(20), NewLimiter(20), nil, "/api/v1/health")(ok)
+	for i := 0; i < 10; i++ {
+		serveRateLimit(h, "198.51.100.7", "Bearer a")
+		serveRateLimit(h, "198.51.100.7", "")
+	}
+	if rec := serveRateLimit(h, "198.51.100.7", ""); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("pengujian menyiapkan batas habis, dapat %d", rec.Code)
+	}
+	if rec := serveRateLimit(h, "198.51.100.7", ""); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("pengujian menyiapkan batas habis, dapat %d", rec.Code)
+	}
+	for _, auth := range []string{"", "Bearer a"} {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+		req.RemoteAddr = "198.51.100.7:4000"
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("health (auth %q) harus lolos dari semua batas, dapat %d", auth, rec.Code)
+		}
 	}
 }
