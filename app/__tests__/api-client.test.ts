@@ -15,6 +15,7 @@ it('mengirim request lewat openapi-fetch dan menormalkan galat', async () => {
       ? reply(200, { ok: 1 })
       : reply(401, { error: { code: 'unauthorized', message: 'salah' } });
   }) as unknown as typeof fetch;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const api = require('@/api/endpoints');
 
   await expect(api.getQuiz('t k', 'tok')).resolves.toEqual({ ok: 1 });
