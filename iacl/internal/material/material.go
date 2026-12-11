@@ -16,6 +16,7 @@ import (
 
 	"github.com/ask4gaje/kriwils-il/internal/httpx"
 	"github.com/ask4gaje/kriwils-il/internal/source"
+	"golang.org/x/sync/singleflight"
 )
 
 // Item adalah konten milik konteks tetangga, diterjemahkan ke kosakata Education.
@@ -183,9 +184,15 @@ func ValidQuery(q string) bool {
 
 // cache adalah cache TTL kecil. Entri yang lewat masa segarnya diambil ulang, dan entri lama
 // tetap disajikan bila pengambilan ulang gagal dan entri itu masih dalam jendela basi.
+// cacheMaxEntries membatasi jumlah entri supaya kata kunci pencarian yang berbeda-beda
+// tidak menumbuhkan memori tanpa batas.
+const cacheMaxEntries = 512
+
 type cache struct {
-	mu sync.Mutex
-	m  map[string]entry
+	mu  sync.Mutex
+	m   map[string]entry
+	max int
+	sf  singleflight.Group // permintaan serentak dengan kunci sama hanya memanggil upstream sekali
 }
 
 type entry struct {
@@ -193,7 +200,7 @@ type entry struct {
 	freshUntil, staleUntil time.Time
 }
 
-func newCache() *cache { return &cache{m: map[string]entry{}} }
+func newCache() *cache { return &cache{m: map[string]entry{}, max: cacheMaxEntries} }
 
 func (c *cache) get(ctx context.Context, key string, fresh, stale time.Duration, load func() (any, error)) (any, bool, error) {
 	_ = ctx
@@ -204,17 +211,44 @@ func (c *cache) get(ctx context.Context, key string, fresh, stale time.Duration,
 	if ok && now.Before(e.freshUntil) {
 		return e.val, false, nil
 	}
-	v, err := load()
+	v, err, _ := c.sf.Do(key, func() (any, error) {
+		val, err := load()
+		if err != nil {
+			return nil, err
+		}
+		at := time.Now()
+		c.put(key, entry{val: val, freshUntil: at.Add(fresh), staleUntil: at.Add(stale)})
+		return val, nil
+	})
 	if err != nil {
 		if ok && now.Before(e.staleUntil) && !errors.Is(err, source.ErrNotFound) {
 			return e.val, true, nil
 		}
 		return nil, false, err
 	}
-	c.mu.Lock()
-	c.m[key] = entry{val: v, freshUntil: now.Add(fresh), staleUntil: now.Add(stale)}
-	c.mu.Unlock()
 	return v, false, nil
+}
+
+// put menyimpan entri. Saat penuh, entri yang sudah lewat masa basinya dibuang dulu,
+// lalu entri sembarang sampai jumlahnya di bawah batas.
+func (c *cache) put(key string, e entry) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.m[key]; !ok && len(c.m) >= c.max {
+		now := time.Now()
+		for k, old := range c.m {
+			if now.After(old.staleUntil) {
+				delete(c.m, k)
+			}
+		}
+		for k := range c.m {
+			if len(c.m) < c.max {
+				break
+			}
+			delete(c.m, k)
+		}
+	}
+	c.m[key] = e
 }
 
 // Unescape diekspor untuk handler yang membaca nilai path.
