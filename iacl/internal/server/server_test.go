@@ -113,7 +113,7 @@ func TestPassthroughForwardsExactPath(t *testing.T) {
 // Kunci klien dari IL ditandatangani ke core. Kunci palsu dari klien harus diganti, bukan diteruskan.
 func TestPassthroughMenandatanganiKunciKlien(t *testing.T) {
 	var key, sig string
-	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	core := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		key, sig = r.Header.Get("X-Client-Key"), r.Header.Get("X-Client-Key-Sig")
 	}))
 	defer core.Close()

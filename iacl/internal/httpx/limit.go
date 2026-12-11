@@ -126,11 +126,11 @@ func RateLimit(byUser, byIP, byIPCeiling *Limiter, trusted []*net.IPNet, exempt 
 // LimitInFlight membatasi permintaan yang diproses bersamaan. Kelebihannya dijawab
 // 503 + Retry-After (load shedding) alih-alih menumpuk di memori. Rute exempt
 // (healthcheck) selalu lolos supaya Docker tidak menandai layanan sibuk sebagai mati.
-func LimitInFlight(max int, exempt string) func(http.Handler) http.Handler {
-	if max <= 0 { // nilai kosong atau salah tidak boleh menolak semua permintaan
-		max = 64
+func LimitInFlight(limit int, exempt string) func(http.Handler) http.Handler {
+	if limit <= 0 { // nilai kosong atau salah tidak boleh menolak semua permintaan
+		limit = 64
 	}
-	sem := make(chan struct{}, max)
+	sem := make(chan struct{}, limit)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == exempt {

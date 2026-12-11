@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,12 +10,12 @@ import (
 
 func TestRequestIDMenerimaUUIDDanMenggantiYangTidakValid(t *testing.T) {
 	var inCtx, inReq string
-	h := RequestID(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		inCtx = RequestIDFrom(r.Context())
 		inReq = r.Header.Get("X-Request-ID")
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.Header.Set("X-Request-ID", "bukan-uuid\nX-Palsu: 1")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -24,7 +25,7 @@ func TestRequestIDMenerimaUUIDDanMenggantiYangTidakValid(t *testing.T) {
 	}
 
 	const valid = "6f1c2e0a-3b4d-4e5f-8a9b-0c1d2e3f4a5b"
-	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.Header.Set("X-Request-ID", valid)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -38,7 +39,7 @@ func TestRecoverMenjawab500(t *testing.T) {
 		panic("rusak")
 	}))
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil))
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status %d, harus 500", rec.Code)
 	}
@@ -48,7 +49,7 @@ func TestRateLimitMemisahkanTokenDariIP(t *testing.T) {
 	ok := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
 	h := RateLimit(NewLimiter(240), NewLimiter(20), NewLimiter(1200), nil, "/api/v1/health")(ok)
 	serve := func(path, auth string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, path, nil)
 		req.RemoteAddr = "198.51.100.7:4000"
 		if auth != "" {
 			req.Header.Set("Authorization", auth)
@@ -73,7 +74,7 @@ func TestRateLimitMemisahkanTokenDariIP(t *testing.T) {
 }
 
 func serveRateLimit(h http.Handler, ip, auth string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/me", nil)
 	req.RemoteAddr = ip + ":4000"
 	if auth != "" {
 		req.Header.Set("Authorization", auth)
@@ -125,7 +126,7 @@ func TestRateLimitHealthSelaluLolos(t *testing.T) {
 		t.Fatalf("pengujian menyiapkan batas habis, dapat %d", rec.Code)
 	}
 	for _, auth := range []string{"", "Bearer a"} {
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/health", nil)
 		req.RemoteAddr = "198.51.100.7:4000"
 		if auth != "" {
 			req.Header.Set("Authorization", auth)

@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -23,7 +24,7 @@ func TestLimiterBurstLaluTolak(t *testing.T) {
 
 func TestClientIPHanyPercayaProksiTepercaya(t *testing.T) {
 	trusted, _ := ParseCIDRs("10.0.0.0/8")
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	r.Header.Set("CF-Connecting-IP", "203.0.113.9")
 	r.RemoteAddr = "10.1.2.3:5555"
 	if got := ClientIP(r, trusted); got != "203.0.113.9" {
@@ -37,7 +38,7 @@ func TestClientIPHanyPercayaProksiTepercaya(t *testing.T) {
 
 func TestLimitInFlight(t *testing.T) {
 	hold, started := make(chan struct{}), make(chan struct{})
-	h := LimitInFlight(1, "/api/v1/health")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := LimitInFlight(1, "/api/v1/health")(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/slow" {
 			started <- struct{}{}
 			<-hold
@@ -45,17 +46,17 @@ func TestLimitInFlight(t *testing.T) {
 	}))
 	done := make(chan struct{})
 	go func() {
-		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/slow", nil))
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/slow", nil))
 		close(done)
 	}()
 	<-started
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/lain", nil))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/lain", nil))
 	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") == "" {
 		t.Fatalf("slot penuh: status %d", rec.Code)
 	}
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/health", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("healthcheck harus lolos, status %d", rec.Code)
 	}

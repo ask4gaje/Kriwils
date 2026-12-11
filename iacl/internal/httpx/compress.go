@@ -51,7 +51,7 @@ func (cw *compressWriter) WriteHeader(code int) {
 	}
 	cw.status = code
 	if code == http.StatusNoContent || code == http.StatusNotModified || !cw.gzipOK || cw.Header().Get("Content-Encoding") != "" {
-		cw.sendPlain()
+		_ = cw.sendPlain() // galat tulis ke klien tidak bisa dilaporkan dari WriteHeader
 	}
 }
 
