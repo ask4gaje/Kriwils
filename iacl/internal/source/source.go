@@ -103,7 +103,13 @@ func NewLive(healthBase, healthKey, tourismBase, tourismKey string) *Live {
 // get memanggil upstream lewat pemutus sirkuitnya. Sirkuit terbuka menjawab ErrUnavailable tanpa menyentuh jaringan.
 func (l *Live) get(ctx context.Context, base, key, path string, q url.Values, v any) error {
 	_, err := l.breaker(base).Execute(func() (any, error) {
-		return nil, l.fetch(ctx, base, key, path, q, v)
+		if err := l.fetch(ctx, base, key, path, q, v); err != nil {
+			if ctx.Err() != nil { // pembatalan pemanggil bukan kegagalan upstream
+				return nil, ctx.Err()
+			}
+			return nil, err
+		}
+		return nil, nil
 	})
 	if errors.Is(err, gobreaker.ErrOpenState) || errors.Is(err, gobreaker.ErrTooManyRequests) {
 		return ErrUnavailable
