@@ -11,7 +11,10 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
+
+	"github.com/sony/gobreaker/v2"
 )
 
 // ErrNotFound berarti upstream menjawab 404 untuk item yang diminta.
@@ -56,6 +59,36 @@ type Live struct {
 	HealthBase, TourismBase string
 	HealthKey, TourismKey   string
 	Client                  *http.Client
+
+	mu  sync.Mutex
+	brk map[string]*gobreaker.CircuitBreaker[any] // satu pemutus sirkuit per alamat upstream
+}
+
+// breaker mengembalikan pemutus sirkuit milik satu upstream. Pemutus dibuat saat pertama dipakai.
+// 404 tidak dihitung sebagai kegagalan, karena upstream yang sehat pun menjawab begitu untuk item yang tidak ada.
+func (l *Live) breaker(base string) *gobreaker.CircuitBreaker[any] {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if b, ok := l.brk[base]; ok {
+		return b
+	}
+	if l.brk == nil {
+		l.brk = map[string]*gobreaker.CircuitBreaker[any]{}
+	}
+	b := gobreaker.NewCircuitBreaker[any](gobreaker.Settings{
+		Name:        base,
+		MaxRequests: 1,
+		Interval:    30 * time.Second,
+		Timeout:     20 * time.Second,
+		ReadyToTrip: func(c gobreaker.Counts) bool {
+			return c.ConsecutiveFailures >= 5 || (c.Requests >= 10 && float64(c.TotalFailures)/float64(c.Requests) >= 0.6)
+		},
+		IsSuccessful: func(err error) bool {
+			return err == nil || errors.Is(err, ErrNotFound) || errors.Is(err, context.Canceled)
+		},
+	})
+	l.brk[base] = b
+	return b
 }
 
 // NewLive membuat Live dengan alamat dan kunci layanan tetangga.
@@ -67,7 +100,18 @@ func NewLive(healthBase, healthKey, tourismBase, tourismKey string) *Live {
 	}
 }
 
+// get memanggil upstream lewat pemutus sirkuitnya. Sirkuit terbuka menjawab ErrUnavailable tanpa menyentuh jaringan.
 func (l *Live) get(ctx context.Context, base, key, path string, q url.Values, v any) error {
+	_, err := l.breaker(base).Execute(func() (any, error) {
+		return nil, l.fetch(ctx, base, key, path, q, v)
+	})
+	if errors.Is(err, gobreaker.ErrOpenState) || errors.Is(err, gobreaker.ErrTooManyRequests) {
+		return ErrUnavailable
+	}
+	return err
+}
+
+func (l *Live) fetch(ctx context.Context, base, key, path string, q url.Values, v any) error {
 	u := base + path
 	if len(q) > 0 {
 		u += "?" + q.Encode()
