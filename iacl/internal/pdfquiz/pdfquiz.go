@@ -173,6 +173,9 @@ func (h *Handler) call(ctx context.Context, in *http.Request, method, url, auth,
 	if err != nil {
 		return 0, nil, err
 	}
+	if id := httpx.RequestIDFrom(ctx); id != "" {
+		req.Header.Set("X-Request-ID", id)
+	}
 	if auth != "" {
 		req.Header.Set("Authorization", auth)
 	}

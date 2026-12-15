@@ -63,7 +63,7 @@ func runHealthcheck() error {
 }
 
 func runServe() error {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("service", "kriwils-il"))
 	cfg, err := config.Load()
 	if err != nil {
 		return err

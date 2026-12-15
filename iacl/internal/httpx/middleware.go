@@ -7,12 +7,52 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 )
 
 type ctxKey int
 
-const ctxRequestID ctxKey = iota
+const (
+	ctxRequestID ctxKey = iota
+	ctxReqInfo
+)
+
+type reqInfo struct {
+	Route string
+}
+
+// CaptureRoute membungkus ServeMux agar pola rute yang cocok terekam di log akses
+// walaupun middleware di antara AccessLog dan mux membuat salinan Request lewat WithContext.
+func CaptureRoute(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r)
+		if info, ok := r.Context().Value(ctxReqInfo).(*reqInfo); ok {
+			info.Route = r.Pattern
+		}
+	})
+}
+
+func normalizeRoute(pattern string) string {
+	if pattern == "" {
+		return "unmatched"
+	}
+	if _, rest, ok := strings.Cut(pattern, " "); ok && strings.HasPrefix(rest, "/") {
+		return rest
+	}
+	return pattern
+}
+
+func logLevel(status int) slog.Level {
+	switch {
+	case status >= http.StatusInternalServerError:
+		return slog.LevelError
+	case status >= http.StatusBadRequest:
+		return slog.LevelWarn
+	default:
+		return slog.LevelInfo
+	}
+}
 
 var reUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
@@ -30,7 +70,16 @@ func Recover(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if rec := recover(); rec != nil {
-				slog.Error("panic", "err", rec, "request_id", RequestIDFrom(r.Context()), "path", r.URL.Path)
+				reqID := RequestIDFrom(r.Context())
+				if reqID == "" {
+					reqID = w.Header().Get("X-Request-ID")
+				}
+				slog.Error("panic",
+					"request_id", reqID,
+					"method", r.Method,
+					"path", r.URL.Path,
+					"panic", fmt.Sprint(rec),
+				)
 				WriteError(w, Errf(http.StatusInternalServerError, "internal", "Terjadi kesalahan pada server"))
 			}
 		}()
@@ -65,6 +114,7 @@ func newUUID() string {
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
+	bytes  int
 }
 
 func (s *statusRecorder) WriteHeader(code int) {
@@ -72,17 +122,42 @@ func (s *statusRecorder) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
+func (s *statusRecorder) Write(b []byte) (int, error) {
+	if s.status == 0 {
+		s.status = http.StatusOK
+	}
+	n, err := s.ResponseWriter.Write(b)
+	s.bytes += n
+	return n, err
+}
+
 // Unwrap membuat http.ResponseController tetap bisa mencapai penulis asli (flush proksi).
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
-// AccessLog mencatat setiap permintaan tanpa badan, header, atau nilai path.
+// AccessLog mencatat setiap permintaan tanpa badan, header, atau rahasia.
 func AccessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(rec, r)
-		slog.Info("request",
-			"request_id", RequestIDFrom(r.Context()), "method", r.Method, "path", r.Pattern,
-			"status", rec.status, "duration_ms", time.Since(start).Milliseconds())
+		info := &reqInfo{}
+		ctx := context.WithValue(r.Context(), ctxReqInfo, info)
+		rec := &statusRecorder{ResponseWriter: w}
+		next.ServeHTTP(rec, r.WithContext(ctx))
+		status := rec.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		route := info.Route
+		if route == "" {
+			route = r.Pattern
+		}
+		slog.Log(ctx, logLevel(status), "request",
+			"request_id", RequestIDFrom(ctx),
+			"method", r.Method,
+			"route", normalizeRoute(route),
+			"path", r.URL.Path,
+			"status", status,
+			"duration_ms", time.Since(start).Milliseconds(),
+			"bytes_out", rec.bytes,
+		)
 	})
 }

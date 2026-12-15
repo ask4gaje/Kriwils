@@ -58,7 +58,7 @@ func Routes(coreBase string, m *material.Service, fromPDF http.Handler, sig http
 	mux.HandleFunc("GET /api/v1/material-sources/health-topics/{id}", h.healthTopic)
 	mux.HandleFunc("GET /api/v1/material-sources/destination-stories", h.destinations)
 	mux.HandleFunc("GET /api/v1/material-sources/destination-stories/{id}", h.destinationStory)
-	return mux, nil
+	return httpx.CaptureRoute(mux), nil
 }
 
 type handlers struct{ m *material.Service }
