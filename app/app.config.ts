@@ -6,6 +6,7 @@ const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:6070';
 export default (): ExpoConfig => ({
   name: 'Kriwils',
   slug: 'kriwils',
+  owner: 'myhayoyooteam',
   scheme: 'kriwils',
   version: '1.0.0',
   orientation: 'portrait',
@@ -13,10 +14,10 @@ export default (): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'id.stei.kriwils',
+    bundleIdentifier: 'online.hayoyoo.kriwils-thekriwils',
   },
   android: {
-    package: 'id.stei.kriwils',
+    package: 'online.hayoyoo.kriwils_thekriwils',
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#2B4BE0',
@@ -42,6 +43,7 @@ export default (): ExpoConfig => ({
         image: './assets/splash-icon.png',
         imageWidth: 180,
         backgroundColor: '#F5F7FF',
+        dark: { image: './assets/splash-icon.png', backgroundColor: '#0B0F2C' },
       },
     ],
     [
@@ -56,5 +58,5 @@ export default (): ExpoConfig => ({
     ],
   ],
   experiments: { typedRoutes: true },
-  extra: { apiUrl },
+  extra: { eas: { projectId: 'e4609f31-23ec-4ce2-9a76-dcecc2bd5be3' }, apiUrl },
 });
